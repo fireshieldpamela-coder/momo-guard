@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MoMoGuard – Safety First</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #e3f2fd;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      color: #0d47a1;
+    }
+    .container {
+      background: white;
+      border-radius: 20px;
+      padding: 28px;
+      max-width: 90%;
+      box-shadow: 0 6px 24px rgba(0,0,0,0.18);
+      text-align: center;
+      position: relative;
+    }
+    .logo {
+      font-size: 56px;
+      margin-bottom: 16px;
+    }
+    h1 {
+      color: #b71c1c;
+      margin: 0 0 12px;
+      font-size: 24px;
+    }
+    .ussd-box {
+      background: #fff8e1;
+      padding: 14px;
+      border-radius: 10px;
+      font-family: monospace;
+      margin: 18px 0;
+      font-size: 18px;
+      word-break: break-all;
+      border: 2px dashed #ff9800;
+    }
+    .warning {
+      background: #ffebee;
+      padding: 12px;
+      border-radius: 10px;
+      margin: 16px 0;
+      color: #c62828;
+      font-weight: 600;
+    }
+    .btn {
+      display: inline-block;
+      margin: 10px 8px;
+      padding: 14px 28px;
+      border-radius: 60px;
+      font-weight: bold;
+      text-decoration: none;
+      font-size: 17px;
+      min-width: 140px;
+    }
+    .btn-safe { background: #4caf50; color: white; }
+    .btn-cancel { background: #f5f5f5; color: #555; border: 2px solid #bdbdbd; }
+    .btn-emergency {
+      background: #d32f2f;
+      color: white;
+      margin-top: 16px;
+      display: block;
+      width: 90%;
+    }
+    .footer {
+      margin-top: 24px;
+      font-size: 12px;
+      color: #666;
+    }
+    .offline-badge {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: #4caf50;
+      color: white;
+      padding: 4px 8px;
+      border-radius: 20px;
+      font-size: 11px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="offline-badge">✅ Works Offline</div>
+    <div class="logo">🛡️</div>
+    <h1>MoMoGuard – Confirm First!</h1>
+    
+    <div id="ussdDisplay" class="ussd-box">*170#</div>
+    
+    <div class="warning" id="riskLevel">
+      ⚠️ High-risk action detected!
+    </div>
+    
+    <p>Scammers use fake codes to <strong>steal money instantly</strong>.<br>
+       Only continue if <strong>YOU</strong> started this action.</p>
+
+    <a href="#" id="continueBtn" class="btn btn-safe">✅ I Trust This</a>
+    <a href="#" onclick="window.close(); return false;" class="btn btn-cancel">🛑 Cancel</a>
+    
+    <a href="#" onclick="emergencyLock()" class="btn btn-emergency">
+      🔒 Emergency Lock (Turn On Airplane Mode)
+    </a>
+
+    <div class="footer">
+      Protects MTN, Telecel & AirtelTigo • Save to Home Screen
+    </div>
+  </div>
+
+  <script>
+    // Function to detect high-risk USSD patterns
+    function analyzeRisk(ussd) {
+      ussd = ussd.trim().toLowerCase();
+      let risk = "medium";
+      let message = "Review this action carefully.";
+
+      // High-risk: auto-transfer codes
+      if (/^\*170\*[0-9]{6,10}\*[0-9]+\*?[0-9]*#/.test(ussd)) {
+        risk = "high";
+        message = "⚠️ This looks like an AUTO-TRANSFER code. Money may leave your wallet!";
+      }
+      // Refund/verification scams
+      else if (/(refund|verify|secure|unlock|claim|win|bonus|gift)/.test(ussd)) {
+        risk = "high";
+        message = "⚠️ Scammers use 'refund' or 'verify' codes to steal money!";
+      }
+      // Standard check
+      else if (/^\*(170|111|120)/.test(ussd)) {
+        risk = "medium";
+        message = "⚠️ This is a Mobile Money code. Be sure!";
+      }
+
+      return { risk, message };
+    }
+
+    // Emergency lock: guide user to disable connectivity
+    function emergencyLock() {
+      if (confirm("Turn on Airplane Mode to stop ALL calls, texts & data?\n\nThis prevents remote scams.")) {
+        alert("👉 Go to Settings > Network > Airplane Mode\nOR swipe down and tap the Airplane icon.\n\nStay safe!");
+      }
+    }
+
+    // Get USSD from URL
+    function getUssd() {
+      const params = new URLSearchParams(window.location.search);
+      let ussd = params.get('ussd') || window.location.hash.replace('#', '');
+      if (ussd.startsWith('tel:')) ussd = ussd.substring(4);
+      return ussd || '*170#';
+    }
+
+    // Main init
+    document.addEventListener('DOMContentLoaded', () => {
+      const ussd = getUssd();
+      document.getElementById('ussdDisplay').textContent = ussd;
+
+      const { risk, message } = analyzeRisk(ussd);
+      document.getElementById('riskLevel').textContent = message;
+      if (risk === 'high') {
+        document.getElementById('riskLevel').style.background = '#ffcdd2';
+      }
+
+      document.getElementById('continueBtn').href = `tel:${ussd}`;
+    });
+
+    // Allow manual self-check: if opened directly, let user enter code
+    if (window.location.search === '' && window.location.hash === '') {
+      const input = prompt("🛡️ MoMoGuard Self-Check\n\nEnter the code you're about to dial (e.g., *170#):", "*170#");
+      if (input) {
+        window.location.hash = input;
+        location.reload();
+      }
+    }
+  </script>
+</body>
+</html>
